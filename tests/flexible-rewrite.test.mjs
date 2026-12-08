@@ -67,7 +67,8 @@ test('review concerns stay outside editable documents with an attention status',
 });
 test('malformed reference structures return an editable source fallback without independent review',async()=>{
  const source='Resident A takes Medication X 400 mg.',draft=writer(source,source);
- for(const bad of [{...draft,references:[]},{...draft,references:[{source:42,draft:source}]}]){
+ // An empty array is deliberately allowed by the approved advisory-anchor contract; bad types are not.
+ for(const bad of [{...draft,references:null},{...draft,references:[{source:42,draft:source}]}]){
   let calls=0;const r=await handleNote(request('notes',input(source)),{key:'synthetic'},true,async()=>{calls++;return output(bad);});
   assert.equal(r.status,200);assert.equal(calls,1);const result=await r.json();assert.equal(result.document,source);assert.equal(result.reviewStatus,'unavailable');
  }

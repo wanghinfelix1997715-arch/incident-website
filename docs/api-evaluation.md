@@ -1,5 +1,13 @@
 # Editable results with corrective review — 25 November 2026
 
+## RN authorship and nonblocking evidence anchors
+
+- Both model stages use the documenting RN’s voice: self-attribution only when explicit, identifiable third-party reports attributed, neutral language when the actor is unknown. No commentary about the form or input. Preserve the original actor, clinical facts, timing, attribution, medication status and pending versus completed actions.
+- Incident and Note Generator share GP and NOK audience instructions. Keep confirmed RiskMan sections, the six falls eCase headings, other progress-note paragraphs, abbreviation boundaries and existing notification/default behaviours. No new clinical policy or change to local template wording.
+- Evidence anchors remain in the structured response as an optional aid (empty array permitted). Production must not discard readable output for absent anchor coverage or an imperfect anchor. Independent review validates meaning against the complete original source and returns corrections plus unresolved material alerts. Test-only strict comparators remain available. No third call or retries; review failure retains the correctly labelled writer draft, and writer failure retains the existing local or source fallback. Protect manual edits.
+- Regression: four synthetic source cases exercise writer and reviewer prompts, show corrective output, and test empty/partial/unmatched anchors and unavailable review. Separate component and handler proof from live wording quality. A live comparison, when authorised credentials are available, uses the same synthetic sources and approved reference drafts; compare attribution/chronology/dose/status first, then editorial distance and usefulness. Do not infer live clinical accuracy or writing quality from mocked provider replies.
+
+
 User approval: “use this plan and most importantly do not block the result. I can edit and fix it.” This supersedes historical requirements to hide a draft after reviewer rejection, timeout or provider failure.
 
 The first existing call assesses input and drafts. The second independently compares original source with candidate, corrects supported factual/status/audience/wording errors using bounded field replacements, and reports only unresolved material concerns. It checks its corrections against the original. No third call or automatic retry is added. Model correction/review remains fallible.

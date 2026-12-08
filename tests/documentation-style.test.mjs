@@ -23,7 +23,9 @@ test('each incident writer and reviewer receives direct account and field-specif
     assert.equal(result.reviewed,true);
     assert.equal(calls.length,2);
     for(const call of calls){
-      assert.match(call.instructions,/direct third-person account/);
+      // The approved RN perspective replaces a blanket third-person requirement.
+      assert.match(call.instructions,/documenting RN’s perspective/);
+      assert.match(call.instructions,/Use first person only when the original input explicitly identifies the documenting RN as the actor/);
       assert.match(call.instructions,/"the note says".*"the details state".*"the plan records"/);
       assert.match(call.instructions,/RiskMan fields summary, details, actions and investigation use full words/);
       assert.match(call.instructions,/ecase progress note and gp email may retain/);

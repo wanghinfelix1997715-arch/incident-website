@@ -46,13 +46,13 @@ test('time, account and wound-description conflicts produce external alerts with
  assert.equal(body.mode,'ai');assert.ok(body.warnings.some(w=>/time/i.test(w)));assert.ok(body.warnings.some(w=>/abrasion|terminology/i.test(w)));assert.ok(body.warnings.some(w=>/existing/i.test(w)));
  assert.match(body.documents.details,/23:25/);assert.match(body.documents.details,/1120/);assert.doesNotMatch(body.documents.details,/Confirm the|Clarify the/);
 });
-test('failed/malformed second review and missing source references cannot return a reviewed rewrite',async()=>{
+test('failed/malformed second review and malformed anchor data cannot return a reviewed rewrite',async()=>{
  const canonical=draftIncident('wound',incidentExample('wound'));
  for(const review of [{approved:false,issues:['Changed status'],warnings:[]},{approved:true,issues:[]},null]){
   let calls=0;const send=async()=>output(++calls===1?writer(canonical,canonical):review);
   const b=await(await handleGenerate(req('wound',incidentExample('wound')),{key:'synthetic'},true,send)).json();assert.notEqual(b.reviewed,true);assert.ok(b.documents);assert.ok(b.warnings.length);
  }
- let calls=0;const b=await(await handleGenerate(req('wound',incidentExample('wound')),{key:'synthetic'},true,async()=>{calls++;return output({documents:canonical,warnings:[],references:[]});})).json();
+ let calls=0;const b=await(await handleGenerate(req('wound',incidentExample('wound')),{key:'synthetic'},true,async()=>{calls++;return output({documents:canonical,warnings:[],references:[{field:'unknown',source:42,draft:'bad shape'}]});})).json();
  assert.equal(b.reviewStatus,'unavailable');assert.deepEqual(b.documents,canonical);assert.equal(calls,1);
 });
 

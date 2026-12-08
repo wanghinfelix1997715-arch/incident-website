@@ -21,9 +21,12 @@ export function validIncidentRewrite(p:Pathway,value:unknown,canonical:Docs,inci
 export function validIncidentCandidate(p:Pathway,value:unknown,canonical:Docs,incident:Record<string,string>,requireExactQuotes=true,checkNumbers=true):value is IncidentRewrite{
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  const v=value as IncidentRewrite;
- if(Object.keys(v).sort().join(',')!=='documents,references,warnings'||!validIncidentRewrite(p,v.documents,canonical,incident,checkNumbers)||!warningList(v.warnings)||!Array.isArray(v.references)||v.references.length<1||v.references.length>100)return false;
+ if(Object.keys(v).sort().join(',')!=='documents,references,warnings'||!validIncidentRewrite(p,v.documents,canonical,incident,checkNumbers)||!warningList(v.warnings)||!Array.isArray(v.references)||v.references.length>100)return false;
+ // Check reference shape, but only the strict comparator requires coverage and exact matches.
+ if(!v.references.every(r=>r&&typeof r==='object'&&Object.keys(r).sort().join(',')==='draft,field,source'&&keys.includes(r.field)&&typeof r.source==='string'&&r.source.trim().length>0&&r.source.length<=2000&&typeof r.draft==='string'&&r.draft.trim().length>0&&r.draft.length<=2000))return false;
+ if(!requireExactQuotes)return true;
  const original=Object.values(incident);
- return keys.filter(k=>v.documents[k].trim()).every(k=>v.references.some(r=>r.field===k))&&v.references.every(r=>r&&Object.keys(r).sort().join(',')==='draft,field,source'&&keys.includes(r.field)&&typeof r.source==='string'&&r.source.trim().length>0&&r.source.length<=2000&&(!requireExactQuotes||canonical[r.field].includes(r.source)||original.some(text=>text.includes(r.source)))&&typeof r.draft==='string'&&r.draft.trim().length>0&&r.draft.length<=2000&&(!requireExactQuotes||v.documents[r.field].includes(r.draft)));
+ return v.references.length>0&&keys.filter(k=>v.documents[k].trim()).every(k=>v.references.some(r=>r.field===k))&&v.references.every(r=>(canonical[r.field].includes(r.source)||original.some(text=>text.includes(r.source)))&&v.documents[r.field].includes(r.draft));
 }
 // Review concerns are advisory. Readable drafts remain editable at every review status.
 export function reviewedIncidentDocuments(p:Pathway,result:{reviewed?:unknown;rewriteFailed?:unknown;mode?:unknown;documents?:unknown;reviewStatus?:unknown},canonical:Docs,incident?:Record<string,string>):Docs|null{

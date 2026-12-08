@@ -24,10 +24,11 @@ export function validNoteInput(input:unknown):input is NoteInput{
 export function validateNoteDraft(value:unknown,input:NoteInput,requireExactQuotes=true,checkMeaning=true):value is NoteDraft{
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  const d=value as NoteDraft;
- if(Object.keys(d).sort().join(',')!=='references,text,warnings'||typeof d.text!=='string'||!d.text.trim()||d.text.length>16000||!Array.isArray(d.warnings)||d.warnings.length>12||!d.warnings.every(w=>typeof w==='string'&&w.length<=600)||!Array.isArray(d.references)||!d.references.length||d.references.length>50)return false;
+ if(Object.keys(d).sort().join(',')!=='references,text,warnings'||typeof d.text!=='string'||!d.text.trim()||d.text.length>16000||!Array.isArray(d.warnings)||d.warnings.length>12||!d.warnings.every(w=>typeof w==='string'&&w.length<=600)||!Array.isArray(d.references)||d.references.length>50)return false;
  const original=input.source+'\n'+input.context;
  if(checkMeaning&&!noteOutputNumericTokens(d.text,input).every(n=>numericTokens(original).includes(n)))return false;
- if(!d.references.every(r=>r&&typeof r==='object'&&Object.keys(r).sort().join(',')==='draft,source'&&typeof r.source==='string'&&r.source.trim().length>0&&r.source.length<=2000&&(!requireExactQuotes||original.includes(r.source))&&typeof r.draft==='string'&&r.draft.trim().length>0&&r.draft.length<=2000&&(!requireExactQuotes||d.text.includes(r.draft))))return false;
+ if(!d.references.every(r=>r&&typeof r==='object'&&Object.keys(r).sort().join(',')==='draft,source'&&typeof r.source==='string'&&r.source.trim().length>0&&r.source.length<=2000&&typeof r.draft==='string'&&r.draft.trim().length>0&&r.draft.length<=2000))return false;
+ if(requireExactQuotes&&(!d.references.length||!d.references.every(r=>original.includes(r.source)&&d.text.includes(r.draft))))return false;
  // Conservative deterministic guard for the pasted outgoing email's own contact status.
  if(checkMeaning&&input.target==='ecase'&&input.sourceType==='Outgoing email'&&['Unknown','Draft — not sent'].includes(input.communicationStatus)&&/\b(?:emailed|contacted|notified|informed|email (?:was )?sent)\b/i.test(d.text))return false;
  return true;
@@ -74,7 +75,7 @@ export async function handleNote(request:Request,config:{key?:string;model?:stri
  if(!config.key)return fallback('Server AI is not configured. Original source text is available to edit; it has not been optimised or reviewed.');
  // Independent bounded writing and review stages; no automatic retries.
  try{
-  const candidate=await modelJSON({key:config.key,model:config.model},baseRules+sourceAssessmentRules+noteStyleRules(input.target)+'\nTARGET: '+targets[input.target].instruction+'\nReturn text, external warnings and source references. Each reference must quote an exact substring from source/context and an exact substring from the draft it supports. Cover the factual claims in the draft.',input,draftSchema,'targeted_note',send);
+  const candidate=await modelJSON({key:config.key,model:config.model},baseRules+sourceAssessmentRules+noteStyleRules(input.target)+'\nTARGET: '+targets[input.target].instruction+'\nReturn text, external warnings and optional reference anchors. Use a few exact original-source/draft pairs only when useful for tracing a material claim; otherwise return an empty references array. Never manufacture anchors, delay the draft or omit a supported fact merely to satisfy an anchor.',input,draftSchema,'targeted_note',send);
   // Exact quotations are review aids, not a veto on otherwise faithful rewriting.
   if(!validateNoteDraft(candidate,input,false,false))return fallback('AI writing returned an unreadable response. Original source text is available to edit; it has not been optimised or reviewed.');
   text=candidate.text;mode='ai_draft';warnings.push(...candidate.warnings);
